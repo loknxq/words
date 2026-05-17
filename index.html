@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Флеш-карточки: IT-термины | Случайный порядок + прогресс</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .app-container {
+      max-width: 750px;
+      width: 100%;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(2px);
+      border-radius: 3rem;
+      padding: 1.2rem 1.5rem 1.8rem;
+      box-shadow: 0 25px 45px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.1);
+      transition: all 0.2s;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      background: rgba(0,0,0,0.5);
+      padding: 0.8rem 1.5rem;
+      border-radius: 60px;
+      margin-bottom: 2rem;
+      color: #f0f3f8;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .score-box {
+      background: #2e4a33;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-weight: bold;
+      font-size: 1.3rem;
+    }
+    .counter-box {
+      background: #1e2f3a;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    .reset-score {
+      background: #3a2c2a;
+      border: none;
+      color: #ffbc9a;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    .reset-score:hover {
+      background: #5e3e38;
+      color: white;
+    }
+    .shuffle-btn {
+      background: #2c4e6e;
+      border: none;
+      color: white;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    .shuffle-btn:hover {
+      background: #1e6a8f;
+    }
+
+    .flip-card {
+      background-color: transparent;
+      width: 100%;
+      height: 340px;
+      perspective: 1500px;
+      margin-bottom: 2rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+      border-radius: 2rem;
+      box-shadow: 0 20px 30px -10px rgba(0,0,0,0.4);
+    }
+    .flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .front, .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      background: #fef9e8;
+      background-image: radial-gradient(circle at 10% 20%, rgba(255,245,215,0.8) 0%, #fff2df 100%);
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.02), 0 10px 20px rgba(0,0,0,0.2);
+    }
+    .front {
+      transform: rotateY(0deg);
+      border: 1px solid #ffdfb3;
+    }
+    .back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #eef5fc, #dfe9f0);
+      border: 1px solid #bdd4e2;
+    }
+    .term-ru {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #1e3c4a;
+      margin-bottom: 1rem;
+      word-break: break-word;
+      text-align: center;
+    }
+    .term-en {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #1c5d7a;
+      font-family: 'Courier New', 'Fira Code', monospace;
+      background: #ffffffb3;
+      padding: 0.4rem 1rem;
+      border-radius: 60px;
+      text-align: center;
+    }
+    .hint-front {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: #8b6b4b;
+      background: #ffe1b9;
+      padding: 0.3rem 0.9rem;
+      border-radius: 40px;
+    }
+    .hint-back {
+      margin-top: 1.5rem;
+      font-size: 0.8rem;
+      color: #2c5a6e;
+    }
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 1.2rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .know-btn, .dontknow-btn {
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 0.8rem 1.8rem;
+      border: none;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.1);
+    }
+    .know-btn {
+      background: #2c7840;
+      color: white;
+    }
+    .know-btn:hover {
+      background: #1f5a31;
+      transform: scale(0.97);
+    }
+    .dontknow-btn {
+      background: #b1473a;
+      color: white;
+    }
+    .dontknow-btn:hover {
+      background: #8e352a;
+      transform: scale(0.97);
+    }
+    .next-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.8rem;
+      gap: 12px;
+    }
+    .nav-btn {
+      background: #2c3e4e;
+      border: none;
+      color: white;
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #1f5f7a;
+      transform: translateY(-2px);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .progress-text {
+      background: #00000055;
+      padding: 0.4rem 1rem;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #f0f0f0;
+    }
+    .reset-all {
+      background: #2a3a44;
+      margin-top: 0.8rem;
+      width: 100%;
+      border: 1px solid #bacdd8;
+    }
+    footer {
+      text-align: center;
+      margin-top: 1.4rem;
+      font-size: 0.7rem;
+      color: #b9cedf;
+    }
+    @media (max-width: 550px) {
+      .app-container { padding: 1rem; }
+      .term-ru { font-size: 1.4rem; }
+      .term-en { font-size: 1.2rem; }
+      .flip-card { height: 300px; }
+      .know-btn, .dontknow-btn { padding: 0.5rem 1.2rem; font-size: 1rem; }
+    }
+    .feedback-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      color: #f9e0a8;
+      font-weight: 500;
+    }
+    button {
+      font-family: inherit;
+    }
+    .mode-badge {
+      background: #2c3e2f;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: normal;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container" id="app">
+  <div class="stats">
+    <div class="score-box">✅ Верно: <span id="correctCount">0</span></div>
+    <div class="counter-box">
+      📋 <span id="currentIdxDisplay">1</span> / <span id="totalCardsCount">0</span>
+      <span class="mode-badge" id="modeBadge">🎲 случ. порядок</span>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="shuffleOrderBtn" class="shuffle-btn">🔄 Перемешать</button>
+      <button id="resetScoreBtn" class="reset-score">♻️ Сбросить счёт</button>
+    </div>
+  </div>
+
+  <div id="flipCard" class="flip-card">
+    <div class="flip-card-inner">
+      <div class="front">
+        <div class="term-ru" id="frontText">загрузка...</div>
+        <div class="hint-front">👆 нажми на карточку или переверни</div>
+      </div>
+      <div class="back">
+        <div class="term-en" id="backText"></div>
+        <div class="hint-back">🔄 нажми снова, чтобы вернуться</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button id="knowBtn" class="know-btn">✅ Знаю</button>
+    <button id="dontknowBtn" class="dontknow-btn">❌ Не знаю</button>
+  </div>
+
+  <div class="next-nav">
+    <button id="prevBtn" class="nav-btn">◀ Предыдущий</button>
+    <span class="progress-text" id="progressState"></span>
+    <button id="nextBtn" class="nav-btn">Следующий ▶</button>
+  </div>
+  <button id="resetAllProgress" class="nav-btn reset-all">🔄 Сбросить прогресс по всем карточкам</button>
+  <div id="feedbackMsg" class="feedback-msg"></div>
+  <footer>🎲 случайный порядок: каждая карточка показывается без повторений, пока не пройдёте все. Перемешайте заново в любой момент.</footer>
+</div>
+
+<script>
+  // ---------- Исходные данные (на основе файла) ----------
+  const termsRaw = [
+    { ru: "точка доступа", en: "access point" },
+    { ru: "время доступа", en: "access time (seek time)" },
+    { ru: "сложение", en: "addition" },
+    { ru: "рекламное ПО", en: "adware" },
+    { ru: "искусственный интеллект", en: "AI (artificial intelligence)" },
+    { ru: "аналоговый, цифровой сигналы", en: "analog and digital signals" },
+    { ru: "код приложения", en: "application code" },
+    { ru: "приложение", en: "application/ app" },
+    { ru: "дополненная реальность", en: "AR (augmented reality)" },
+    { ru: "арифметико-логическое устройство", en: "ALU (Arithmetic Logic Unit)" },
+    { ru: "искусственная нейронная сеть, ИНС", en: "artificial neural network" },
+    { ru: "ассемблер", en: "assembler" },
+    { ru: "языки ассемблера, низкоуровневые языки, близкие к ассемблеру", en: "assembly languages" },
+    { ru: "асинхронная передача данных", en: "asynchronous transmission" },
+    { ru: "затухание (ослабление) сигнала", en: "attenuation of a signal" },
+    { ru: "магистраль", en: "backbone" },
+    { ru: "лазейка в системе безопасности", en: "backdoor" },
+    { ru: "разработка серверных компонентов приложения", en: "backend development" },
+    { ru: "фоновые шаблоны", en: "background templates" },
+    { ru: "алгоритм обратного распространения ошибки", en: "backpropagation" },
+    { ru: "резервное копирование", en: "backup" },
+    { ru: "пропускная способность (ширина полосы пропускания)", en: "bandwidth" },
+    { ru: "базовая система ввода/вывода", en: "BIOS (Basic Input/Output System)" },
+    { ru: "аккумуляторная батарея", en: "battery pack" },
+    { ru: "двоичный код", en: "binary code" },
+    { ru: "биометрические средства защиты", en: "biometric security devices" },
+    { ru: "мост", en: "bridge" },
+    { ru: "широкополосный интернет", en: "broadband connection" },
+    { ru: "встроенная камера", en: "built-in webcam" },
+    { ru: "шина", en: "bus" },
+    { ru: "разрядность шины", en: "bus width" },
+    { ru: "топология общая шина", en: "bus topology" },
+    { ru: "когерентность кэша", en: "cache coherency" },
+    { ru: "попадание в кэш", en: "cache hit" },
+    { ru: "промах кэша", en: "cache miss" },
+    { ru: "размер кэш-строки", en: "cache line size" },
+    { ru: "вычисления", en: "calculations" },
+    { ru: "конденсатор (электронный компонент, накапливающий заряд)", en: "capacitor" },
+    { ru: "сотовая связь", en: "cellular connection" },
+    { ru: "центральный процессор", en: "CPU (Central Processing Unit)" },
+    { ru: "печатная плата", en: "circuit board" },
+    { ru: "архитектура клиент-сервер", en: "client-server architecture" },
+    { ru: "тактовая частота", en: "clock speed" },
+    { ru: "облачные вычисления", en: "cloud computing" },
+    { ru: "коаксиальный кабель", en: "coaxial cable" },
+    { ru: "совместимый", en: "compatible" },
+    { ru: "компилятор", en: "compiler" },
+    { ru: "согласованные данные", en: "consistent data" },
+    { ru: "блок управления", en: "control unit" },
+    { ru: "кооперативная многозадачность; совместная многозадачность, невытесняющая многозадачность", en: "cooperative multitasking" },
+    { ru: "медный провод", en: "copper cable" },
+    { ru: "автоматизированная поисковая система", en: "crawler-based search engine" },
+    { ru: "поиск (сканирование информации)", en: "crawling" },
+    { ru: "каскадные таблицы стилей", en: "CSS (Cascading Style Sheets)" },
+    { ru: "канальный уровень", en: "data link layer" },
+    { ru: "передача данных", en: "data transmission" },
+    { ru: "коммутация дейтаграммных пакетов", en: "datagram packet switching" },
+    { ru: "распределённая атака на отказ в обслуживании", en: "DDoS attack (Distributed Denial of Service)" },
+    { ru: "отладка", en: "debugging" },
+    { ru: "выделенная линия", en: "dedicated line" },
+    { ru: "настройки по умолчанию (стандартные)", en: "default settings" },
+    { ru: "задержка (передачи сигнала)", en: "delay/ latency" },
+    { ru: "стационарный компьютер", en: "desktop PC" },
+    { ru: "съемная клавиатура", en: "detachable keyboard" },
+    { ru: "коммутируемое соединение", en: "dial-up connection" },
+    { ru: "частичное копирование, разностное резервное копирование", en: "differential backup" },
+    { ru: "цифровой сигнал", en: "digital signal" },
+    { ru: "цифровая абонентская линия", en: "DSL (Digital Subscriber Line)" },
+    { ru: "каталог, папка", en: "directory" },
+    { ru: "искажение сигнала (расхождение)", en: "distortion of a signal" },
+    { ru: "деление", en: "division" },
+    { ru: "скорость скачивания (загрузки)", en: "download speed" },
+    { ru: "инкапсуляция (for OOP)", en: "encapsulation" },
+    { ru: "шифрование", en: "encryption" },
+    { ru: "энергопотребление", en: "energy consumption" },
+    { ru: "перезаписываемый, допускающий возможность стирания", en: "erasable" },
+    { ru: "исполняемый файл", en: "executable file" },
+    { ru: "карта расширения", en: "expansion card" },
+    { ru: "слоты расширения", en: "expansion slots" },
+    { ru: "внешний жёсткий диск", en: "external hard disk drive (HDD)" },
+    { ru: "характеристика, особенность", en: "feature" },
+    { ru: "оптоволоконный кабель", en: "fiber-optic cables" },
+    { ru: "брэндмауэр, межсетевой экран", en: "firewall" },
+    { ru: "прошивка", en: "firmware" },
+    { ru: "флэшка", en: "flash drive" },
+    { ru: "транзистор с плавающим затвором", en: "floating gate transistor" },
+    { ru: "дискета", en: "floppy disk" },
+    { ru: "шрифт", en: "font" },
+    { ru: "нижний колонтитул", en: "footer" },
+    { ru: "форматирование", en: "formatting" },
+    { ru: "бесплатное ПО", en: "freeware" },
+    { ru: "системная (фронтальная) шина", en: "front side bus" },
+    { ru: "протокол передачи данных", en: "FTP (File Transfer Protocol)" },
+    { ru: "полносвязные нейросети", en: "fully connected neural networks" },
+    { ru: "шлюз, межсетевой шлюз", en: "gateway" },
+    { ru: "геостационарный спутник", en: "geostationary satellite" },
+    { ru: "графический интерфейс пользователя", en: "GUI (Graphical User Interface)" },
+    { ru: "портативные устройства", en: "handheld, palmtop, portable devices" },
+    { ru: "аппаратное техническое обеспечение", en: "hardware" },
+    { ru: "верхний колонтитул", en: "header" },
+    { ru: "авария головки (поломка магнитной головки у HDD)", en: "head crash" },
+    { ru: "наушники", en: "headphones" },
+    { ru: "сотрудник службы технической поддержки", en: "help-desk troubleshooter (technician)" },
+    { ru: "эвристическое сканирование", en: "heuristic scanning" },
+    { ru: "скрытые элементы", en: "hidden units" },
+    { ru: "высокоуровневый язык", en: "high level language" },
+    { ru: "высокоскоростное интернет-соединение", en: "high-speed Internet connection" },
+    { ru: "межсетевой экран узлов (software)", en: "host-based firewall" },
+    { ru: "общая точка доступа", en: "hot spot" },
+    { ru: "язык разметки гипертекста", en: "HTML (Hypertext Markup Language)" },
+    { ru: "протокол гипертекстовой передачи", en: "HTTP (Hyper Text Transfer Protocol)" },
+    { ru: "концентратор или повторитель", en: "hub" },
+    { ru: "веб-каталог", en: "human-powered directory" },
+    { ru: "гиперссылки", en: "hyperlinks" },
+    { ru: "выборочное копирование", en: "incremental backup" },
+    { ru: "индексирование", en: "indexing" },
+    { ru: "отступ", en: "indent" },
+    { ru: "устройство ввода/вывода информации", en: "input/ output device" },
+    { ru: "регистр инструкций", en: "IR (Instruction Register)" },
+    { ru: "микросхема, интегральная схема", en: "integrated circuits" },
+    { ru: "взаимосвязанные узлы", en: "interconnected nodes" },
+    { ru: "внутреннее/внешнее устройство хранения", en: "internal/external storage device" },
+    { ru: "доступ к интернету", en: "Internet access" },
+    { ru: "интерпретатор", en: "interpreter" },
+    { ru: "наследование", en: "inheritance" },
+    { ru: "интернет вещей", en: "IoT (the Internet of Things)" },
+    { ru: "команда перехода", en: "jump command" },
+    { ru: "ядро", en: "kernel" },
+    { ru: "основные характеристики, отличительные признаки", en: "key features" },
+    { ru: "клавиатурный шпион", en: "keylogger" },
+    { ru: "ноутбук", en: "laptop" },
+    { ru: "лазерный луч", en: "laser beam" },
+    { ru: "расположение, макет (сайта)", en: "layout" },
+    { ru: "межстрочный интервал", en: "line spacing" },
+    { ru: "локальная сеть", en: "LAN (Local Area Network)" },
+    { ru: "жидкокристаллический дисплей", en: "LCD (liquid crystal display)" },
+    { ru: "нижний регистр", en: "lowercase" },
+    { ru: "низкоуровневый язык", en: "low-level language" },
+    { ru: "машинное обучение", en: "machine learning" },
+    { ru: "магнитная лента", en: "magnetic tape" },
+    { ru: "мейнфрейм, мощный сервер", en: "mainframe" },
+    { ru: "сделать резервную копию", en: "make a backup" },
+    { ru: "вредоносное ПО", en: "malware" },
+    { ru: "городская сеть", en: "MAN (Metropolitan Area Network)" },
+    { ru: "поля", en: "margins" },
+    { ru: "теги разметки", en: "markup tags" },
+    { ru: "выделение памяти, распределение памяти", en: "memory allocation" },
+    { ru: "объём памяти", en: "memory capacity" },
+    { ru: "карта памяти", en: "memory card" },
+    { ru: "топология сетки, ячеистая топология", en: "mesh topology" },
+    { ru: "метапоисковая система", en: "Meta-Search engine" },
+    { ru: "процедура дезориентации", en: "misdirection routine" },
+    { ru: "многоядерный процессор", en: "multi-core CPU" },
+    { ru: "умножение", en: "multiplication" },
+    { ru: "многозадачный", en: "multi-tasking" },
+    { ru: "вложенные папки", en: "nested folders" }
+  ];
+  
+  const extraTerms = [
+    { ru: "безопасность в сети", en: "network security" },
+    { ru: "топология сети", en: "network topology" },
+    { ru: "нейронная сеть", en: "neural network" },
+    { ru: "узел, устройство подключенное к компьютерной сети", en: "node" },
+    { ru: "энергонезависимый", en: "non-volatile" }
+  ];
+  
+  const fullBaseData = [...termsRaw, ...extraTerms];
+  
+  // ---------- Глобальное состояние ----------
+  let originalMasterCards = [];     // неизменяемый эталон (id, ru, en)
+  let currentOrderIndices = [];     // текущий порядок индексов (перемешанный или прямой)
+  let currentPos = 0;               // позиция в currentOrderIndices
+  let isFlipped = false;
+  
+  // Known статус хранится отдельно: knownMap[originalId] = true/false
+  let knownMap = new Map();          // key = original id (0..N-1)
+  
+  // DOM elements
+  const flipCardDiv = document.getElementById('flipCard');
+  const frontTextSpan = document.getElementById('frontText');
+  const backTextSpan = document.getElementById('backText');
+  const correctCountSpan = document.getElementById('correctCount');
+  const currentIdxDisplaySpan = document.getElementById('currentIdxDisplay');
+  const totalCardsCountSpan = document.getElementById('totalCardsCount');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const knowBtn = document.getElementById('knowBtn');
+  const dontknowBtn = document.getElementById('dontknowBtn');
+  const resetScoreBtn = document.getElementById('resetScoreBtn');
+  const resetAllProgressBtn = document.getElementById('resetAllProgress');
+  const shuffleOrderBtn = document.getElementById('shuffleOrderBtn');
+  const progressStateSpan = document.getElementById('progressState');
+  const feedbackMsgDiv = document.getElementById('feedbackMsg');
+  
+  // инициализация master-списка
+  function initMasterData() {
+    originalMasterCards = fullBaseData.map((item, idx) => ({
+      id: idx,
+      ru: item.ru,
+      en: item.en
+    }));
+    // сброс knownMap
+    for (let i = 0; i < originalMasterCards.length; i++) {
+      knownMap.set(i, false);
+    }
+  }
+  
+  // перемешивание массива (Fisher-Yates)
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  
+  // обновить порядок: random = true / false
+  // сохраняем текущую позицию, но если порядок меняется полностью – стараемся остаться на той же карточке по id (по возможности)
+  function rebuildOrder(randomize, preserveCurrentCard = true) {
+    let currentCardId = null;
+    if (preserveCurrentCard && currentOrderIndices.length > 0 && currentPos < currentOrderIndices.length) {
+      const currentIdxInMaster = currentOrderIndices[currentPos];
+      currentCardId = currentIdxInMaster;
+    }
+    
+    // базовый порядок: все id от 0 до N-1
+    let newOrder = Array.from({ length: originalMasterCards.length }, (_, i) => i);
+    if (randomize) {
+      newOrder = shuffleArray([...newOrder]);
+    }
+    currentOrderIndices = newOrder;
+    
+    // восстановить позицию на той же карточке, если она есть
+    if (preserveCurrentCard && currentCardId !== null) {
+      const newPos = currentOrderIndices.findIndex(id => id === currentCardId);
+      if (newPos !== -1) {
+        currentPos = newPos;
+      } else {
+        currentPos = 0;
+      }
+    } else {
+      currentPos = 0;
+    }
+    // убедимся что позиция валидна
+    if (currentPos >= currentOrderIndices.length) currentPos = 0;
+    if (currentOrderIndices.length === 0) currentPos = 0;
+  }
+  
+  // получить текущий объект карточки (оригинал)
+  function getCurrentCard() {
+    if (!currentOrderIndices.length || currentPos >= currentOrderIndices.length) return null;
+    const masterId = currentOrderIndices[currentPos];
+    return originalMasterCards.find(c => c.id === masterId);
+  }
+  
+  // обновить UI: текст, счетчики, прогресс, счёт
+  function updateUI() {
+    const totalCards = originalMasterCards.length;
+    totalCardsCountSpan.innerText = totalCards;
+    const knownTotal = Array.from(knownMap.values()).filter(v => v === true).length;
+    correctCountSpan.innerText = knownTotal;
+    
+    const currentCard = getCurrentCard();
+    if (currentCard) {
+      frontTextSpan.innerText = currentCard.ru;
+      backTextSpan.innerText = currentCard.en;
+      currentIdxDisplaySpan.innerText = (currentPos + 1);
+      const isKnown = knownMap.get(currentCard.id) || false;
+      if (isKnown) {
+        progressStateSpan.innerHTML = '✅ Уже выучено';
+        progressStateSpan.style.color = '#c8f0d1';
+      } else {
+        progressStateSpan.innerHTML = '📖 Не отмечено "Знаю"';
+        progressStateSpan.style.color = '#ffde9e';
+      }
+    } else {
+      frontTextSpan.innerText = '---';
+      backTextSpan.innerText = '---';
+    }
+  }
+  
+  function flipCard(toggle = true) {
+    if (toggle) {
+      flipCardDiv.classList.toggle('flipped');
+      isFlipped = !isFlipped;
+    } else {
+      if (!isFlipped) return;
+      flipCardDiv.classList.remove('flipped');
+      isFlipped = false;
+    }
+  }
+  
+  function showMessage(msg, isError = false) {
+    feedbackMsgDiv.innerText = msg;
+    feedbackMsgDiv.style.color = isError ? '#ffbc9a' : '#c3e6b0';
+    setTimeout(() => {
+      if (feedbackMsgDiv.innerText === msg) feedbackMsgDiv.innerText = '';
+    }, 1500);
+  }
+  
+  function markAsKnown() {
+    const card = getCurrentCard();
+    if (!card) return;
+    const wasKnown = knownMap.get(card.id);
+    if (!wasKnown) {
+      knownMap.set(card.id, true);
+      updateUI();
+      showMessage(`🎉 Отлично! "${card.ru}" отмечено как выученное`);
+    } else {
+      showMessage(`ℹ️ Этот термин уже был отмечен "Знаю"`);
+    }
+  }
+  
+  function markAsNotKnown() {
+    const card = getCurrentCard();
+    if (!card) return;
+    const wasKnown = knownMap.get(card.id);
+    if (wasKnown) {
+      knownMap.set(card.id, false);
+      updateUI();
+      showMessage(`🔄 Отметка "Знаю" снята. Продолжайте учить!`);
+    } else {
+      showMessage(`💪 Ничего страшного, повторите ещё раз!`);
+    }
+  }
+  
+  function nextCard() {
+    if (currentOrderIndices.length === 0) return;
+    if (currentPos + 1 < currentOrderIndices.length) {
+      currentPos++;
+      flipCard(false);
+      updateUI();
+    } else {
+      showMessage(`🏆 Вы прошли все карточки в текущем порядке! Нажмите "Перемешать" для нового круга или сбросьте прогресс.`);
+    }
+  }
+  
+  function prevCard() {
+    if (currentOrderIndices.length === 0) return;
+    if (currentPos - 1 >= 0) {
+      currentPos--;
+      flipCard(false);
+      updateUI();
+    } else {
+      showMessage(`⏮️ Это первая карточка в текущем порядке`);
+    }
+  }
+  
+  function resetScoreOnly() {
+    for (let [id, _] of knownMap) {
+      knownMap.set(id, false);
+    }
+    updateUI();
+    flipCard(false);
+    showMessage(`🧹 Счётчик обнулён. Все карточки снова 'не выучены'`);
+  }
+  
+  function resetAll() {
+    resetScoreOnly();
+    // порядок не меняем, но сбрасываем позицию на 0
+    currentPos = 0;
+    flipCard(false);
+    updateUI();
+    showMessage(`✨ Полный сброс: начало с первой карточки текущего порядка, все отметки сброшены`);
+  }
+  
+  function shuffleAndResetOrder() {
+    rebuildOrder(true, false);   // полное перемешивание, не сохраняем карточку
+    flipCard(false);
+    updateUI();
+    showMessage(`🎲 Карточки перемешаны! Теперь случайный порядок без повторений.`, false);
+  }
+  
+  // событие перемешивания с подтверждением сохранения прогресса
+  function handleShuffle() {
+    shuffleAndResetOrder();
+  }
+  
+  // начальная инициализация
+  function init() {
+    initMasterData();
+    // начинаем с перемешанного порядка (рандом без повторов)
+    rebuildOrder(true, false);
+    updateUI();
+    flipCard(false);
+    
+    // слушатели
+    flipCardDiv.addEventListener('click', (e) => {
+      if (e.target.closest('.know-btn') || e.target.closest('.dontknow-btn') ||
+          e.target.closest('.nav-btn') || e.target.closest('.reset-score') ||
+          e.target.closest('#resetAllProgress') || e.target.closest('#shuffleOrderBtn')) return;
+      flipCard(true);
+    });
+    knowBtn.addEventListener('click', markAsKnown);
+    dontknowBtn.addEventListener('click', markAsNotKnown);
+    nextBtn.addEventListener('click', nextCard);
+    prevBtn.addEventListener('click', prevCard);
+    resetScoreBtn.addEventListener('click', resetScoreOnly);
+    resetAllProgressBtn.addEventListener('click', resetAll);
+    shuffleOrderBtn.addEventListener('click', handleShuffle);
+  }
+  
+  init();
+</script>
+</body>
+</html>
